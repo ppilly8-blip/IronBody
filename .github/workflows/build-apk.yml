@@ -226,3 +226,96 @@ jobs:
             build-report.txt
             IronBody-play.aab
           make_latest: true
+
+  # ── IronBody Gym ─────────────────────────────────────────────────────────────────────────────────
+  # A second app made from the same project: its own name ("IronBody Gym"), its own amber icon and its own
+  # package id (app.ironbody.workout.gym), so it installs NEXT TO the normal IronBody app and keeps its own
+  # saved data. Same fixed signing key as the normal APK. Its pieces live in www-gym/ and android-overlay-gym/;
+  # scripts/use-variant.js swaps them in on this fresh copy of the repository, then the normal scripts run.
+  # It starts only after the normal build has succeeded and is published, and whatever happens in it
+  # (continue-on-error) can never turn the normal build red or change the normal release assets.
+  gym:
+    needs: apk
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Install the Android SDK parts
+        run: |
+          SDK="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
+          yes | "$SDK/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
+          "$SDK/cmdline-tools/latest/bin/sdkmanager" "platforms;android-36" "build-tools;36.0.0"
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Install the tools listed in package.json
+        run: npm ci
+
+      - name: Switch the project over to the gym app
+        run: node scripts/use-variant.js gym
+
+      - name: Create the Android project (icons, launch screen, web app)
+        run: node scripts/prepare-android.js
+        env:
+          IRONBODY_BUILD_NUMBER: ${{ github.run_number }}
+
+      - name: Build the APK
+        working-directory: android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug --no-daemon --stacktrace
+
+      - name: Name the file
+        run: cp android/app/build/outputs/apk/debug/app-debug.apk IronBody-Gym.apk
+
+      # Safety net: it must really be the gym app (name, package id, web app inside) and signed with the fixed key.
+      - name: Check the APK
+        run: |
+          BT=$(ls -d "${ANDROID_HOME:-/usr/local/lib/android/sdk}"/build-tools/* | sort -V | tail -1)
+          "$BT/aapt2" dump badging IronBody-Gym.apk | grep -E "^(package|application-label):" | tee badging.txt
+          grep -q "name='app.ironbody.workout.gym'" badging.txt
+          grep -q "application-label:'IronBody Gym'" badging.txt
+          unzip -p IronBody-Gym.apk assets/public/index.html | cmp - www-gym/index.html
+          WANT=$(keytool -list -v -keystore keystore/debug.keystore -storepass android 2>/dev/null | grep 'SHA256:' | head -1 | sed 's/.*SHA256: *//; s/://g' | tr 'A-F' 'a-f')
+          GOT=$("$BT/apksigner" verify --print-certs IronBody-Gym.apk | grep 'certificate SHA-256 digest' | head -1 | sed 's/.*: *//' | tr 'A-F' 'a-f')
+          echo "fixed key : $WANT"
+          echo "apk signed: $GOT"
+          test -n "$WANT" && test "$WANT" = "$GOT"
+          { echo '```'; cat badging.txt; echo "size   : $(stat -c %s IronBody-Gym.apk) bytes"; echo "sha256 : $(sha256sum IronBody-Gym.apk | cut -d' ' -f1)"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: IronBody-Gym-apk
+          path: IronBody-Gym.apk
+          if-no-files-found: error
+
+      # Adds IronBody-Gym.apk to the release the normal build just published (same tag, same text).
+      # The link  https://github.com/<you>/<repo>/releases/latest/download/IronBody-Gym.apk
+      # always points to the newest gym build.
+      - name: Add it to the Releases page
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: build-${{ github.run_number }}
+          target_commitish: ${{ github.sha }}
+          name: IronBody build ${{ github.run_number }}
+          body: |
+            Download **IronBody.apk** below and open it on your Android phone.
+            (First time only: Android asks to allow installs from this source - say yes.)
+
+            Also here: **build-report.txt** (what was built) and, once the Google Play upload key is set up, **IronBody-play.aab** (the file for Google Play).
+
+            **IronBody-Gym.apk** is the separate gym version (dumbbells, barbells, cables, machines). It installs next to the normal app and keeps its own progress.
+          files: IronBody-Gym.apk
+          make_latest: true
