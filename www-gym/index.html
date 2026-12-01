@@ -576,6 +576,45 @@
   .hero.gym::before { background:radial-gradient(circle,rgba(255,79,94,.16) 0%,transparent 70%); }
   .hero.gym .hero-tag { color:var(--accent2); }
   .hero.gym h1 span { color:var(--accent2); }
+
+  /* ── GYM: weight note ── */
+  .aw-weight { display:none; width:100%; max-width:360px; flex-direction:column; align-items:center; gap:5px; margin:0 0 16px; }
+  .aw-weight.on { display:flex; }
+  .aw-content .aw-ex-target:has(+ .aw-weight.on) { margin-bottom:10px; }
+  .aw-wt-row { display:flex; align-items:center; justify-content:center; gap:10px; }
+  .aw-wt-btn { flex-shrink:0; width:40px; height:40px; padding:0; border-radius:50%; background:var(--card); border:1px solid var(--border); color:var(--text); font-family:var(--font-body); font-size:22px; line-height:1; display:flex; align-items:center; justify-content:center; cursor:pointer; touch-action:manipulation; user-select:none; -webkit-user-select:none; transition:border-color .15s, color .15s, transform .1s; }
+  .aw-wt-btn:active { border-color:#fbbf24; color:#fbbf24; transform:scale(.94); }
+  .aw-wt-field { display:flex; align-items:center; gap:6px; height:40px; padding:0 12px; min-width:0; background:var(--card); border:1px solid rgba(251,191,36,.35); border-radius:12px; cursor:text; }
+  .aw-wt-field:focus-within { border-color:#fbbf24; box-shadow:0 0 0 2px rgba(251,191,36,.18); }
+  #aw-wt-input { width:5ch; min-width:0; padding:0; margin:0; background:none; border:none; outline:none; border-radius:0; color:#fbbf24; font-family:var(--font-display); font-size:26px; line-height:1; letter-spacing:.5px; text-align:center; }
+  #aw-wt-input::placeholder { color:var(--muted); opacity:1; }
+  .aw-wt-unit { font-family:var(--font-mono); font-size:12px; color:var(--muted); white-space:nowrap; }
+  .aw-wt-note { min-height:15px; font-family:var(--font-mono); font-size:11px; line-height:1.4; color:var(--muted); text-align:center; }
+  .aw-wt-note b { color:var(--text); font-weight:700; }
+  .aw-wt-note .up { color:#4ade80; white-space:nowrap; }
+  .aw-wt-note .down { color:#fbbf24; white-space:nowrap; }
+  /* exercise guide + routine list */
+  .ex-wt-card { display:flex; flex-direction:column; gap:3px; padding:10px 14px; margin:0 0 18px; background:rgba(251,191,36,.07); border:1px solid rgba(251,191,36,.3); border-radius:12px; font-size:13px; line-height:1.5; }
+  .ex-wt-card b { color:#fbbf24; font-weight:700; }
+  .ex-wt-card small { font-family:var(--font-mono); font-size:11px; color:var(--muted); }
+  .ex-sets { text-align:right; }
+  .ex-sets .ex-wt { display:block; margin-top:3px; font-size:10.5px; color:#fbbf24; }
+  /* long names (they wrap onto two lines at the normal size on a phone) get a smaller headline, so the weight row still fits */
+  @media (max-width:699px) and (min-height:501px) { .aw-ex-name.long { font-size:clamp(30px, 9.2vw, 42px); } }
+  @media (max-width:699px) { .aw-title h2.long { font-size:20px; } }
+  @media (max-height:700px) {
+    .aw-content .aw-ex-target:has(+ .aw-weight.on) { margin-bottom:6px; }
+    .aw-weight { gap:3px; margin-bottom:10px; }
+    .aw-wt-btn { width:34px; height:34px; font-size:20px; }
+    .aw-wt-field { height:34px; }
+    #aw-wt-input { font-size:22px; }
+    .aw-wt-note { min-height:0; font-size:10.5px; line-height:1.3; }
+  }
+  @media (min-width:1000px) and (min-height:620px) {
+    .aw-weight { grid-column:1; grid-row:4; margin:0 0 16px; }
+    .aw-tip { grid-row:5; }
+    .aw-set-info { grid-row:3 / span 3; }
+  }
 </style>
 </head>
 <body>
@@ -803,6 +842,17 @@
     </div>
     <div class="aw-ex-name" id="aw-ex-name">PUSH-UPS</div>
     <div class="aw-ex-target" id="aw-ex-target">3 SETS × 15 REPS</div>
+    <div class="aw-weight" id="aw-weight">
+      <div class="aw-wt-row">
+        <button type="button" class="aw-wt-btn" onclick="wtStep(-1)" aria-label="Lower the weight">−</button>
+        <label class="aw-wt-field">
+          <input type="text" id="aw-wt-input" inputmode="decimal" enterkeyhint="done" autocomplete="off" maxlength="6" placeholder="—" aria-label="Weight you are lifting today" onfocus="this.select()" oninput="wtNote()" onchange="wtChange()" onkeydown="if(event.key==='Enter'){this.blur();}">
+          <span class="aw-wt-unit" id="aw-wt-unit">kg</span>
+        </label>
+        <button type="button" class="aw-wt-btn" onclick="wtStep(1)" aria-label="Raise the weight">+</button>
+      </div>
+      <div class="aw-wt-note" id="aw-wt-note"></div>
+    </div>
     <div class="aw-counter" id="aw-counter">
       <button class="hold-sound" id="hold-sound-btn" onclick="toggleCues()" style="display:none" aria-label="Beeps and vibration on">🔊</button>
       <button class="hold-auto" id="hold-auto-btn" onclick="toggleAuto()" style="display:none" aria-pressed="true">AUTO</button>
@@ -1604,7 +1654,7 @@ let resetArmT = null;
 function progressResetTap() {
   const b = document.getElementById('reset-btn');
   if(!b.classList.contains('armed')) {
-    b.classList.add('armed'); b.textContent = 'Tap again to erase all progress';
+    b.classList.add('armed'); b.textContent = 'Tap again to erase all progress and weights';
     clearTimeout(resetArmT);
     resetArmT = setTimeout(() => { b.classList.remove('armed'); b.textContent = 'Reset progress'; }, 4000);
     return;
@@ -1612,9 +1662,10 @@ function progressResetTap() {
   clearTimeout(resetArmT);
   b.classList.remove('armed'); b.textContent = 'Reset progress';
   progressSave({ v:1, sets:[], sess:[] });
+  wtClearAll();
   workoutState.sid = null;
   renderProgress();
-  toast('Progress erased');
+  toast('Progress and weights erased');
 }
 
 // Small message at the top of the screen
@@ -1654,7 +1705,7 @@ function openRoutine(id) {
       <div class="ex-num">${i+1}</div>
       <div style="font-size:22px">${exData.icon}</div>
       <div class="ex-detail"><h4>${exData.name}</h4><p>${ex.tip}</p></div>
-      <div class="ex-sets">${ex.reps}</div>
+      <div class="ex-sets">${ex.reps}${wtRowTag(ex.id)}</div>
     </div>`;
   }).join('');
   const guideEl = document.getElementById('modal-guide-section');
@@ -1995,6 +2046,7 @@ function openExercise(id) {
       ${ex.equip ? `<span class="muscle-tag equip">🔧 ${ex.equip}</span>` : ''}
     </div>
     <p class="ex-desc">${ex.desc}</p>
+    ${wtGuideHTML(ex.id)}
     ${stepStripHTML(ex)}
     <h3 style="font-family:var(--font-display);font-size:22px;margin-bottom:12px">HOW TO DO IT</h3>
     <div class="steps-list">
@@ -2106,6 +2158,8 @@ async function renderActiveExercise() {
   document.getElementById('aw-count-lbl').textContent = target.unit;
   holdSetup(exEntry);
   document.getElementById('aw-tip').textContent = exEntry.tip || exData.desc || '';
+  try { awFitName(); } catch(e) {}   // gym: long names get a smaller headline
+  try { wtRender(); } catch(e) {}   // gym: weight note for this exercise
   const sets = parseInt(exEntry.reps) ? (exEntry.sets || 3) : 1;
   const pips = document.getElementById('aw-sets-pips');
   pips.innerHTML = '';
@@ -2161,6 +2215,7 @@ function nextSet() {
   const maxSets = exEntry.sets || 3;
   workoutState.totalSets++;
   const today = progressLogSet(exEntry);   // saved right now, so Progress is right even if the app is closed mid-workout
+  try { wtLogSet(exEntry); } catch(e) {}   // gym: the weight in the field is remembered for next time
   if(workoutState.setNum < maxSets) {
     workoutState.setNum++;
     showRest(exEntry);
@@ -2852,6 +2907,167 @@ document.addEventListener('keydown', e => {
   if(ex.classList.contains('open')) ex.classList.remove('open');
   else if(rt.classList.contains('open')) rt.classList.remove('open');
 });
+
+// ─── GYM: WEIGHT NOTE ("Last time you lifted…") ───────────────────────────────────────────────
+// For every exercise that uses weights (dumbbells, barbell, cable, machine, kettlebell) the workout screen shows
+// the weight you used last time and a small − / + to set today's. Saved on this device only
+// (localStorage, key ironbody-weights-v1):   { v:1, ex:{ "<exercise id>": [ { d:"2026-11-30", kg:20 }, … ] } }
+// One entry per exercise per day (the last weight used that day); the newest 12 days are kept.
+// A weight is saved when a set is counted (in AUTO too), never while only browsing. Reset progress erases it as well.
+const WEIGHTS_KEY = 'ironbody-weights-v1';
+const WT_PAIR = ["db-bench","db-flyes","db-shoulder-press","lateral-raise","db-curl","hammer-curl","farmerwalk"];                                         // exercises done with one weight in each hand: "kg each"
+const WT_START = { dumbbells:8, kettlebell:12, barbell:20, cable:15, machine:30 };   // what the first tap on − or + shows when nothing is saved yet
+const WT_MAX = 500;
+let weightsMem = null;    // copy kept in memory, used if the browser blocks storage
+
+function wtLoad() {
+  let data = null;
+  try { const raw = localStorage.getItem(WEIGHTS_KEY); data = raw ? JSON.parse(raw) : null; } catch(e) { data = weightsMem; }
+  if(!data || typeof data.ex !== 'object' || data.ex === null || Array.isArray(data.ex)) data = { v:1, ex:{} };
+  return data;
+}
+function wtSave(data) {
+  weightsMem = data;
+  try { localStorage.setItem(WEIGHTS_KEY, JSON.stringify(data)); } catch(e) {}
+}
+const wtByDay = (a, b) => a.d < b.d ? -1 : a.d > b.d ? 1 : 0;
+const wtGood = x => x && typeof x.d === 'string' && Number.isFinite(x.kg) && x.kg > 0;
+function wtEntries(id) {                  // oldest first
+  const list = wtLoad().ex[id];
+  return Array.isArray(list) ? list.filter(wtGood).sort(wtByDay) : [];
+}
+
+// What an exercise needs for a weight, or null when it has nothing to lift (bodyweight, pull-up bar)
+function wtInfo(id) {
+  const e = EXERCISES.find(x => x.id === id); if(!e) return null;
+  const t = equipTypeOf(e);
+  if(!WT_START[t]) return null;
+  return { type:t, start:WT_START[t], step:(t === 'dumbbells' || t === 'kettlebell') ? 1 : 2.5,
+           unit: WT_PAIR.includes(id) ? 'kg each' : t === 'barbell' ? 'kg total' : 'kg' };
+}
+
+function wtParse(s) {                     // "22.5", "22,5", " 20 " → number; empty or nonsense → null
+  const n = parseFloat(String(s == null ? '' : s).replace(',', '.').trim());
+  if(!Number.isFinite(n) || n <= 0) return null;
+  return Math.round(Math.min(n, WT_MAX) * 100) / 100;
+}
+function wtFmt(kg) { return String(Math.round(kg * 100) / 100); }
+function wtWhen(d) {                      // "yesterday", "3 days ago", "2 weeks ago", "3 months ago"
+  const n = dayNum(dayKey(Date.now())) - dayNum(d);
+  if(n <= 0) return 'today';
+  if(n === 1) return 'yesterday';
+  if(n < 14) return n + ' days ago';
+  if(n < 60) return Math.round(n / 7) + ' weeks ago';
+  return Math.round(n / 30) + ' months ago';
+}
+
+function wtToday(id) { const k = dayKey(Date.now()); return wtEntries(id).find(x => x.d === k) || null; }
+function wtBefore(id) {                   // the newest weight from an earlier day = "last time"
+  const k = dayKey(Date.now()), l = wtEntries(id).filter(x => x.d < k);
+  return l.length ? l[l.length - 1] : null;
+}
+function wtLog(id, kg) {                  // today's weight for this exercise (replaces earlier sets of the same day)
+  const data = wtLoad(), k = dayKey(Date.now());
+  let list = Array.isArray(data.ex[id]) ? data.ex[id].filter(wtGood) : [];
+  const hit = list.find(x => x.d === k);
+  if(hit) hit.kg = kg; else list.push({ d:k, kg });
+  list.sort(wtByDay);
+  if(list.length > 12) list = list.slice(-12);
+  data.ex[id] = list;
+  wtSave(data);
+}
+function wtUnlog(id) {                    // the field was emptied: today's weight is taken back
+  const data = wtLoad(), k = dayKey(Date.now());
+  if(!Array.isArray(data.ex[id])) return;
+  const list = data.ex[id].filter(x => wtGood(x) && x.d !== k);
+  if(list.length) data.ex[id] = list; else delete data.ex[id];
+  wtSave(data);
+}
+function wtClearAll() { wtSave({ v:1, ex:{} }); }
+
+// ── workout screen ──
+function awFit(el) {
+  if(!el) return;
+  el.classList.remove('long');
+  if(el.getBoundingClientRect().height > parseFloat(getComputedStyle(el).fontSize) * 1.6) el.classList.add('long');
+}
+function awFitName() {                    // exercise name and routine title: when one wraps onto a second line at the normal size it gets the smaller "long" size
+  awFit(document.getElementById('aw-ex-name'));
+  awFit(document.getElementById('aw-routine-name'));
+}
+window.addEventListener('resize', () => {
+  const aw = document.getElementById('active-workout');
+  if(aw && aw.classList.contains('open')) { try { awFitName(); } catch(e) {} }
+});
+function wtCurrent() {                    // the exercise on the workout screen, if it uses weights
+  const w = workoutState, entry = currentRoutine && currentRoutine.exercises[w.exIdx];
+  const info = entry ? wtInfo(entry.id) : null;
+  return info ? { id:entry.id, info } : null;
+}
+function wtRender() {                     // new exercise on the screen: show or hide the row, fill in today's (or last time's) weight
+  const box = document.getElementById('aw-weight'); if(!box) return;
+  const c = wtCurrent();
+  box.classList.toggle('on', !!c);
+  if(!c) return;
+  const t = wtToday(c.id), b = wtBefore(c.id), inp = document.getElementById('aw-wt-input');
+  inp.dataset.ex = c.id;
+  inp.value = t ? wtFmt(t.kg) : b ? wtFmt(b.kg) : '';
+  document.getElementById('aw-wt-unit').textContent = c.info.unit;
+  wtNote();
+}
+function wtNote() {                       // the "Last time you lifted…" line; the ▲ / ▼ follows what is in the field
+  const el = document.getElementById('aw-wt-note'), c = wtCurrent(); if(!el || !c) return;
+  const b = wtBefore(c.id), t = wtToday(c.id), cur = wtParse(document.getElementById('aw-wt-input').value);
+  let html;
+  if(b) {
+    html = `Last time you lifted <b>${wtFmt(b.kg)} ${c.info.unit}</b> · ${wtWhen(b.d)}`;
+    if(cur != null && cur !== b.kg) {
+      const d = Math.round((cur - b.kg) * 100) / 100;
+      html += d > 0 ? ` <span class="up">▲ +${wtFmt(d)}</span>` : ` <span class="down">▼ −${wtFmt(-d)}</span>`;
+    }
+  } else if(t) html = `Saved <b>${wtFmt(t.kg)} ${c.info.unit}</b> · shown next time`;
+  else html = 'No weight saved yet · set today’s weight';
+  el.innerHTML = html;
+}
+function wtStep(dir) {                    // − / +  (the first tap on an empty field shows a starting weight)
+  const c = wtCurrent(); if(!c) return;
+  const inp = document.getElementById('aw-wt-input'), v = wtParse(inp.value);
+  const next = v == null ? c.info.start : Math.min(WT_MAX, Math.max(c.info.step, Math.round((v + dir * c.info.step) * 100) / 100));
+  inp.value = wtFmt(next);
+  wtNote();
+}
+function wtChange() {                     // typing is done: tidy the number; an emptied field takes today's weight back
+  const c = wtCurrent(); if(!c) return;
+  const inp = document.getElementById('aw-wt-input'), v = wtParse(inp.value);
+  inp.value = v == null ? '' : wtFmt(v);
+  if(v == null) wtUnlog(c.id);
+  wtNote();
+}
+function wtLogSet(exEntry) {              // a set was counted: remember the weight that is in the field
+  const inp = document.getElementById('aw-wt-input');
+  if(!inp || !wtInfo(exEntry.id)) return;
+  const kg = wtParse(inp.value);
+  if(kg != null && inp.dataset.ex === exEntry.id) wtLog(exEntry.id, kg);
+  if(document.activeElement === inp) inp.blur();   // closes the keyboard before the rest screen comes up
+}
+
+// ── exercise guide and routine list ──
+function wtGuideHTML(id) {
+  try {
+    const info = wtInfo(id); if(!info) return '';
+    const list = wtEntries(id), last = list[list.length - 1];
+    if(!last) return '<div class="ex-wt-card"><span>Your weight: nothing saved yet.</span><small>Set it on the workout screen and it shows here.</small></div>';
+    const recent = list.slice(-4).map(x => wtFmt(x.kg)).join(' → ');
+    return `<div class="ex-wt-card"><span>Last time you lifted <b>${wtFmt(last.kg)} ${info.unit}</b> · ${wtWhen(last.d)}</span>${list.length > 1 ? `<small>Recent: ${recent} kg</small>` : ''}</div>`;
+  } catch(e) { return ''; }
+}
+function wtRowTag(id) {
+  try {
+    const info = wtInfo(id); if(!info) return '';
+    const list = wtEntries(id), last = list[list.length - 1];
+    return last ? `<span class="ex-wt" title="Last time you lifted ${wtFmt(last.kg)} ${info.unit}">${wtFmt(last.kg)} ${info.unit}</span>` : '';
+  } catch(e) { return ''; }
+}
 
 // ─── BOOT ─────────────────────────────────────────────────────────────
 init();

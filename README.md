@@ -65,6 +65,9 @@ touching your real progress:
 - An **equipment filter** in the exercise library.
 - Longer GET READY and rest times that suit weights; every gym routine sets its own.
 - Gym badges (Gym Day, Gym Regular, Iron Habit).
+- A **weight note** on every exercise that uses weights: "Last time you lifted 20 kg each" with
+  − / + buttons for today's weight. It is saved on the phone when a set is counted (AUTO too) and
+  also shows in the exercise guide and the routine list. "Reset progress" erases it as well.
 
 It has its own name, amber icon and package id (`app.ironbody.workout.gym`), so
 Android installs it **next to** IronBody and the two never share data. It is signed

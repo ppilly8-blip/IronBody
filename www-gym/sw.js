@@ -1,5 +1,5 @@
 // IronBody Gym offline cache. Everything the app needs is stored on first visit, so the app works without internet.
-const CACHE = 'ibgym-8ebfc411d4';
+const CACHE = 'ibgym-ef5b96c376';
 const ASSETS = [
   "./",
   "index.html",
