@@ -101,13 +101,22 @@ Add them under **Settings → Secrets and variables → Actions**, then run
 worked). Without the secrets the workflow still builds a bundle with a throw-away
 key, only to prove that the build works. That bundle is not published.
 
+The same two secrets also sign two APKs for app stores such as the OPPO App Market:
+`IronBody-store.apk` and `IronBody-Gym-store.apk`. A store needs an APK signed with
+your own private key; the plain `IronBody.apk` / `IronBody-Gym.apk` use a public test
+key and must never be uploaded to a store. Without the secrets the store APKs are
+still built once with a throw-away key to prove that the build works, and are not
+published. `build-report.txt` and `build-report-gym.txt` show whether each step
+worked and the SHA-256 fingerprint of the signing key (Google's Android developer
+verification asks for it).
+
 Privacy policy: [PRIVACY.md](PRIVACY.md), also served at
 <https://ppilly8-blip.github.io/IronBody/privacy.html>. Store listing text and
 images are in `store/`.
 
-The APK from GitHub and the app from Google Play are signed with different keys,
-so Android will not install one over the other. Uninstall the first before
-installing the second (progress is stored on the phone and is lost then).
+The APK from GitHub, the app from Google Play and the store APKs are signed with
+different keys, so Android will not install one over another. Uninstall the first
+before installing the next (progress is stored on the phone and is lost then).
 
 ## Project layout
 
